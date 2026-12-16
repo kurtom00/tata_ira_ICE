@@ -1,0 +1,12 @@
+{
+  "domain": "tata_ira",
+  "name": "Tata iRA (Connected Car)",
+  "version": "1.0.0",
+  "documentation": "https://github.com/kurtom00/tata_ira_ICE",
+  "issue_tracker": "https://github.com/kurtom00/tata_ira_ICE/issues",
+  "dependencies": [],
+  "codeowners": ["@kurtom00"],
+  "requirements": [],
+  "iot_class": "cloud_polling",
+  "config_flow": true
+}

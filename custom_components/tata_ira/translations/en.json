@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tata iRA Setup",
+        "description": "Paste the 4 values from get_tata_token.py. After setup, place parked, lights_on, and driving images (.gif/.jpg/.jpeg/.png) in www/images/.",
+        "data": {
+          "refresh_token": "Refresh Token",
+          "virtual_id": "Chassis Number (VIN)",
+          "api_key": "x-api-key",
+          "client_secret": "client_secret"
+        }
+      },
+      "token": {
+        "title": "Tata iRA Setup",
+        "description": "Paste the 4 values from get_tata_token.py. After setup, place parked, lights_on, and driving images (.gif/.jpg/.jpeg/.png) in www/images/.",
+        "data": {
+          "refresh_token": "Refresh Token",
+          "virtual_id": "Chassis Number (VIN)",
+          "api_key": "x-api-key",
+          "client_secret": "client_secret"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Tata iRA",
+        "description": "Your session expired or was invalidated (e.g. by logging into the app on another device). Re-run get_tata_token.py and paste the new refresh_token, x-api-key, and client_secret.",
+        "data": {
+          "refresh_token": "Refresh Token",
+          "api_key": "x-api-key",
+          "client_secret": "client_secret"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Authentication failed. Check your refresh token, x-api-key and client_secret."
+    },
+    "abort": {
+      "already_configured": "This vehicle is already set up."
+    }
+  }
+}
