@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Tata iRA (PV) Refresh Token & VIN Extractor (no emulator needed)."""
+"""Tata iRA (PV) Refresh Token & VIN Extractor (no emulator needed).
+
+The phone/OTP login flow this script drives was reverse-engineered with
+Google Antigravity.
+"""
 import json
 import os
 import urllib.error
