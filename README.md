@@ -7,8 +7,9 @@
 > built by reverse-engineering the public Tata iRA mobile app's network traffic.
 > Use at your own risk.
 
-Brings your Tata iRA connected car (petrol/diesel "PV" product line) into Home
-Assistant as one device, read-only:
+Brings your Tata iRA connected car (petrol/diesel product line, internally coded "PV" by
+Tata — likely short for "Passenger Vehicle", as distinct from their separate EV line) into
+Home Assistant as one device, read-only:
 
 - **`device_tracker`** — GPS position (lat/lon + reverse-geocoded address)
 - **Sensors** — Fuel %, Range (km), Odometer (km), Location address, Next service
@@ -115,6 +116,12 @@ the account getting rate-limited.
 - **No remote commands** — see above.
 - **Petrol/diesel only** — this integration targets the PV product line
   specifically; it is not for Tata's EV models (different host, different auth).
+- **Single-session limit is per-platform, not global** — Tata SSO allows one active Android
+  session and one active iOS session at the same time, but not two Android sessions. Since
+  this integration authenticates as an Android client, generating/refreshing its token is
+  **not tested against, and may conflict with**, the official iRA app logged in on your own
+  Android phone — logging into one may invalidate the other's session. If you use the iRA app
+  on **iOS** instead, this doesn't apply.
 
 ## Credits
 
