@@ -24,10 +24,14 @@ please confirm and report back.
 
 ## Install
 
-### Via HACS
-1. HACS → Integrations → ⋮ → Custom repositories → add this repo's URL as an
-   "Integration".
-2. Search for "Tata iRA" in HACS and install it.
+### Via HACS / Marketplace
+Home Assistant **2026.11+** has HACS built in as **Settings → Marketplace** (no separate
+HACS integration to install). On **2026.10 or older**, install HACS itself first, then use
+its own Integrations tab instead of Marketplace below — the steps are otherwise identical.
+
+1. Settings → Marketplace (or HACS → Integrations on older versions) → ⋮ → Custom
+   repositories → add this repo's URL as an "Integration".
+2. Search for "Tata iRA" and install it.
 3. Restart Home Assistant.
 
 ### Manual
