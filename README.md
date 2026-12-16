@@ -4,8 +4,8 @@
 
 > **Disclaimer:** This is an independent, community-built integration, not
 > affiliated with, endorsed by, or supported by Tata Motors in any way. It was
-> built by reverse-engineering the public Tata iRA mobile app's network traffic.
-> Use at your own risk.
+> built by reverse-engineering the public Tata iRA mobile app (version `26.8.2`)
+> and its network traffic. Use at your own risk.
 
 Brings your Tata iRA connected car (petrol/diesel product line, internally coded "PV" by
 Tata — likely short for "Passenger Vehicle", as distinct from their separate EV line) into
@@ -45,6 +45,21 @@ its own Integrations tab instead of Marketplace below — the steps are otherwis
    needed) — it will ask for your iRA account's phone number and the SMS OTP, then
    print a **Refresh Token**, **Chassis Number (VIN)**, **x-api-key**, and
    **client_secret**.
+
+   **The script needs the `x-api-key` and `client_secret` already in hand before it
+   can do anything else** — they aren't something OTP login produces, and there's no
+   API call that returns them. They're constants baked into the official Tata iRA
+   Android app itself (version `26.8.2`), only obtainable by extracting them from a
+   running copy of that app once. See **[METHODOLOGY.md](METHODOLOGY.md)** for the
+   exact (reproducible, Linux-verified) steps. Without them, the script stops at its
+   very first prompt.
+
+   Once you have those two values, running the script itself is quick: it first
+   asks for your **x-api-key** and **client_secret** (paste what you obtained
+   above), then your **country code** and **phone number**. It sends you an SMS
+   OTP and prompts you to enter it (you get 3 tries before a 5-minute lockout). On
+   a correct OTP it immediately prints all four values — Refresh Token, Chassis
+   Number (VIN), x-api-key, and client_secret — ready to copy into Home Assistant.
 5. Paste those four values into the integration's setup form. The integration
    stores the refresh token and renews its own access token automatically — you
    only do the OTP login once (or again later, if you ever need to re-authenticate).

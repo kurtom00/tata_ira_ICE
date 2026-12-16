@@ -83,6 +83,12 @@ def find_vins(obj):
 def main():
     print(BANNER)
     api_key, client_secret = load_keys()
+    if not api_key or not client_secret:
+        raise RuntimeError(
+            "x-api-key and client_secret are both required before this script can do "
+            "anything - they are not something OTP login provides. See METHODOLOGY.md "
+            "in this repo for how to obtain your own."
+        )
     while True:
         cc = input("Country code (without +): ").strip().lstrip("+")
         if cc.isdigit() and 1 <= len(cc) <= 3:
