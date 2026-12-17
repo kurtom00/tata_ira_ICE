@@ -3,19 +3,46 @@
 `get_tata_token.py` needs these two values before it can do anything else — they
 aren't account credentials, and no API call returns them. They're constants baked
 into the official Tata iRA Android app itself (version `26.8.2`), only obtainable by
-extracting them from a running copy of that app, once. Static analysis of the APK
-alone can't find them (see the note at the bottom) — this walks through the method
-that worked, step by step.
+extracting them from a running copy of that app.
 
-**Platform:** done and verified on **Linux x86_64**. All the tools below also run on
-Windows/macOS, so it should work there too, but that hasn't been tested.
+**This is a one-time thing.** `x-api-key`/`client_secret` don't expire or rotate per
+login — they're the same two values for as long as you're on this app version. Once
+you have them, you never need to repeat anything below again; every time after that,
+just run `get_tata_token.py` (which only asks for phone + OTP) to get a fresh
+`refresh_token` — that's the only one of the four values that's actually tied to a
+login session and needs renewing.
 
-**Time:** budget an hour or more for a first attempt — mostly waiting on downloads
-(the Android SDK + emulator image is 1–3 GB), not the steps themselves. If you
-already have the SDK, an AVD, and `apktool`/`zipalign`/`apksigner` installed, the
-actual capture (steps 4–6) is closer to 10–15 minutes.
+Static analysis of the APK alone can't find these two values (see the note at the
+bottom) — getting them requires running a (patched) copy of the real app once.
+There are two ways to do that:
 
-## What you need
+## Option A: the guided script (recommended)
+
+[`key_extraction_wizard.py`](key_extraction_wizard.py) automates everything below —
+downloading the Android SDK/emulator, decompiling and patching the APK, booting an
+emulator, and capturing the keys — as a guided CLI with status tracking, retries,
+and a built-in cleanup step. Credit to **Google Antigravity** for building this.
+
+Run it with Python 3 and follow the prompts:
+
+```bash
+python3 key_extraction_wizard.py
+```
+
+**Platform:** tested and working on **Linux x86_64**. It also runs its steps on
+Windows (every tool it uses has a Windows build, and the script branches for it),
+but that path hasn't actually been run through end-to-end on a Windows machine —
+see Limitations in the main README.
+
+**Time:** budget an hour or more for a first run — mostly waiting on downloads (the
+Android SDK + emulator image is 1–3 GB), not the steps themselves.
+
+If you'd rather understand or do it by hand (or the script doesn't work for your
+setup), see Option B below — it's the same method, just manual.
+
+## Option B: manual steps
+
+**What you need**
 
 - The Tata iRA app as a split-APK `.xapk` bundle, version `26.8.2` (a different
   version may work but isn't tested — Tata's obfuscated names can shift between
@@ -23,9 +50,6 @@ actual capture (steps 4–6) is closer to 10–15 minutes.
 - `apktool`, Android SDK `platform-tools` (`adb`) and build-tools (`zipalign`,
   `apksigner`), and an x86_64 Android emulator (AVD) — Android 14 (API 34), Google
   APIs, was used here.
-- Your own Tata iRA account, to log in once during capture.
-
-## Steps
 
 **1. Unpack and decompile the APK.**
 
@@ -71,14 +95,15 @@ apksigner sign --ks debug.keystore base_patched_aligned.apk
 Also `zipalign` the other, unmodified split APKs (`config.arm64_v8a.apk`,
 `config.en.apk`, `config.hdpi.apk`) the same way.
 
-**5. Install on the emulator and log in.**
+**5. Install on the emulator and open the app.**
 
 ```bash
 adb install-multiple base_patched_aligned.apk config.arm64_v8a.apk config.en.apk config.hdpi.apk
 ```
 
-Launch the app, log in with your own phone number + OTP as normal, and wait until
-the vehicle dashboard loads. The export hook fires as soon as you're logged in.
+Open Tata iRA and tap **Register or Sign In** — you don't need to actually log in or
+enter an OTP. The key-exchange (and the export hook) fires as soon as you reach that
+screen, before any login happens.
 
 **6. Pull the exported keys.**
 
@@ -100,4 +125,4 @@ completes its own encrypted key-exchange call to Tata's servers. Intercepting th
 exchange over the network doesn't work either — Flutter/Dart's networking stack
 ignores the system/user TLS trust store, breaking normal MITM proxies. This method
 sidesteps both problems: it doesn't touch the network at all, it just asks the
-already-logged-in app to write out the keys it already has in memory.
+app to write out the keys it already has in memory as soon as it fetches them.

@@ -50,9 +50,13 @@ its own Integrations tab instead of Marketplace below — the steps are otherwis
    can do anything else** — they aren't something OTP login produces, and there's no
    API call that returns them. They're constants baked into the official Tata iRA
    Android app itself (version `26.8.2`), only obtainable by extracting them from a
-   running copy of that app once. See **[METHODOLOGY.md](METHODOLOGY.md)** for the
-   exact (reproducible, Linux-verified) steps. Without them, the script stops at its
-   very first prompt.
+   running copy of that app. **This is a one-time thing** — these two values don't
+   change per login, so once you have them you never need to extract them again;
+   every future run of `get_tata_token.py` only needs your phone + OTP to get a
+   fresh **Refresh Token** (the one value that's actually tied to a login session).
+   See **[METHODOLOGY.md](METHODOLOGY.md)** for both a guided script that automates
+   the extraction and the manual steps it's based on. Without `x-api-key`/
+   `client_secret`, the script stops at its very first prompt.
 
    Once you have those two values, running the script itself is quick: it first
    asks for your **x-api-key** and **client_secret** (paste what you obtained
@@ -137,12 +141,21 @@ the account getting rate-limited.
   **not tested against, and may conflict with**, the official iRA app logged in on your own
   Android phone — logging into one may invalidate the other's session. If you use the iRA app
   on **iOS** instead, this doesn't apply.
+- **`key_extraction_wizard.py`'s Windows support is unverified** — every tool it
+  uses has a Windows build and the script branches correctly for it, but it has
+  only actually been run end-to-end on Linux. It should work on Windows; that just
+  hasn't been confirmed.
 
 ## Credits
 
+- Google Antigravity — built [`key_extraction_wizard.py`](key_extraction_wizard.py),
+  the guided script that automates the one-time `x-api-key`/`client_secret`
+  extraction in [METHODOLOGY.md](METHODOLOGY.md).
 - [Ranveer Kumar's `tata-ev-home-assistant`](https://github.com/ranveerkumar/tata-ev-home-assistant)
   — `get_tata_token.py`'s phone/OTP login flow was inspired by this project's
-  approach to Tata's auth endpoints.
+  approach to Tata's auth endpoints, and the emulator-based key-extraction method
+  in `key_extraction_wizard.py`/METHODOLOGY.md was likewise inspired by this
+  project's own manual extraction approach.
 - Special thanks to [Pranav Jindal](https://github.com/pranavjindal999) — his
   [`home-assistant-tata-ira-ev`](https://github.com/pranavjindal999/home-assistant-tata-ira-ev)
   was a valuable reference for understanding Tata's wider iRA API shape (even
