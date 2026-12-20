@@ -3,6 +3,37 @@
 All notable changes to this project are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- The config flow now drives the phone + OTP login itself (`api.py`'s new
+  `request_otp`/`verify_otp`/`discover_vins`), ported directly from
+  `get_tata_token.py`. First-time setup asks for `x-api-key`, `client_secret`,
+  and phone number, sends an SMS OTP, and auto-detects (or lets you pick, if
+  there's more than one) your vehicle. Confirmed working end-to-end live.
+- Automatic vehicle selection when an account has more than one vehicle
+  (`async_step_vehicle`), which the old manual-paste flow had no way to handle.
+
+### Removed
+- `get_tata_token.py` — no longer needed; its phone/OTP login now happens inside
+  Home Assistant's own setup flow.
+
+### Changed
+- Reauthentication (triggered automatically if the stored refresh token stops
+  working) now only asks for a fresh OTP — `x-api-key`/`client_secret` are reused
+  from the existing config entry instead of being asked for again, since they
+  never change for a given app version.
+- README and METHODOLOGY.md updated to describe the in-integration OTP flow
+  instead of running a separate script.
+- README: corrected a stale claim that the card editor supports per-model presets
+  and custom image URLs — it doesn't; vehicle images are three fixed filenames
+  dropped into `www/images/`.
+- Setup form no longer asks for a country code — it's hardcoded to `+91` since
+  Tata iRA is India-only, so the phone field now just takes the number itself.
+- README: added a note (in "Why there are no command buttons") confirming
+  pranavjindal999's EV integration uses the same command-flow and auth-header
+  shape already tried here, so PV's 403 rejection is a genuine dead end.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

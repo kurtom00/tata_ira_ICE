@@ -1,16 +1,17 @@
 # How to get your own `x-api-key` and `client_secret`
 
-`get_tata_token.py` needs these two values before it can do anything else — they
-aren't account credentials, and no API call returns them. They're constants baked
-into the official Tata iRA Android app itself (version `26.8.2`), only obtainable by
-extracting them from a running copy of that app.
+The Tata iRA integration's setup form needs these two values before it can do
+anything else — they aren't account credentials, and no API call returns them.
+They're constants baked into the official Tata iRA Android app itself (version
+`26.8.2`), only obtainable by extracting them from a running copy of that app.
 
 **This is a one-time thing.** `x-api-key`/`client_secret` don't expire or rotate per
-login — they're the same two values for as long as you're on this app version. Once
-you have them, you never need to repeat anything below again; every time after that,
-just run `get_tata_token.py` (which only asks for phone + OTP) to get a fresh
-`refresh_token` — that's the only one of the four values that's actually tied to a
-login session and needs renewing.
+login — they're the same two values for as long as you're on this app version. You
+enter them once, during the integration's first-time setup in Home Assistant; after
+that they're stored in the integration and it never asks for them again, including
+if you ever need to re-authenticate (Home Assistant's "Reauthenticate" prompt only
+asks for a fresh OTP). The only one of the four values actually tied to a login
+session is the `refresh_token`, which the integration renews on its own.
 
 Static analysis of the APK alone can't find these two values (see the note at the
 bottom) — getting them requires running a (patched) copy of the real app once.
@@ -111,10 +112,9 @@ screen, before any login happens.
 adb shell su 0 cat /data/data/com.tatamotors.oneapp/files/exported_keys.json
 ```
 
-This JSON has `x_api_key` and `client_secret_value` — the two values
-`get_tata_token.py` asks for. Save it as `captures/exported_keys.json` next to the
-script (same key names) and it'll be picked up automatically; otherwise just copy
-the two values out by hand when the script prompts for them.
+This JSON has `x_api_key` and `client_secret_value` — the two values the
+integration's setup form asks for as `x-api-key` and `client_secret`. Copy them in
+there to finish setting up the integration.
 
 ## Why this is necessary
 

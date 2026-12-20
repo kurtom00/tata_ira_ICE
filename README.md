@@ -41,32 +41,29 @@ its own Integrations tab instead of Marketplace below — the steps are otherwis
    `config/custom_components/tata_ira/manifest.json`.
 2. Restart Home Assistant.
 3. Settings → Devices & Services → **Add Integration** → "Tata iRA".
-4. Run `get_tata_token.py` on any computer with Python 3 (no Home Assistant access
-   needed) — it will ask for your iRA account's phone number and the SMS OTP, then
-   print a **Refresh Token**, **Chassis Number (VIN)**, **x-api-key**, and
-   **client_secret**.
 
-   **The script needs the `x-api-key` and `client_secret` already in hand before it
-   can do anything else** — they aren't something OTP login produces, and there's no
-   API call that returns them. They're constants baked into the official Tata iRA
-   Android app itself (version `26.8.2`), only obtainable by extracting them from a
-   running copy of that app. **This is a one-time thing** — these two values don't
-   change per login, so once you have them you never need to extract them again;
-   every future run of `get_tata_token.py` only needs your phone + OTP to get a
-   fresh **Refresh Token** (the one value that's actually tied to a login session).
-   See **[METHODOLOGY.md](METHODOLOGY.md)** for both a guided script that automates
-   the extraction and the manual steps it's based on. Without `x-api-key`/
-   `client_secret`, the script stops at its very first prompt.
+### Setup — first time only: `x-api-key` / `client_secret`
 
-   Once you have those two values, running the script itself is quick: it first
-   asks for your **x-api-key** and **client_secret** (paste what you obtained
-   above), then your **country code** and **phone number**. It sends you an SMS
-   OTP and prompts you to enter it (you get 3 tries before a 5-minute lockout). On
-   a correct OTP it immediately prints all four values — Refresh Token, Chassis
-   Number (VIN), x-api-key, and client_secret — ready to copy into Home Assistant.
-5. Paste those four values into the integration's setup form. The integration
-   stores the refresh token and renews its own access token automatically — you
-   only do the OTP login once (or again later, if you ever need to re-authenticate).
+The setup form asks for **three** things the first time you add the integration: your
+**x-api-key**, **client_secret**, and **phone number** (without `+91` — Tata iRA is
+India-only, so the country code is hardcoded). The first two are one-time, app-level
+constants, not account credentials — see
+**[METHODOLOGY.md](METHODOLOGY.md)** for how to extract your own (either with the
+included guided script or by hand). Once you've entered them once, they're stored in
+the integration and you'll never be asked for them again — not even if you later have
+to re-authenticate.
+
+After submitting, the integration sends an SMS OTP to the phone number you entered and
+asks you to type it in. On success it signs in, finds your vehicle automatically (or
+lets you pick one, if your account has more than one), and finishes setup. There's no
+separate script to run — the phone + OTP login happens inside Home Assistant itself.
+
+### Re-authenticating later
+
+If your session ever gets invalidated (e.g. by logging into the official app on
+another device), Home Assistant will show a **Reauthenticate** prompt on the
+integration. That prompt only asks for a fresh OTP — your `x-api-key` and
+`client_secret` are reused automatically, since those never change.
 
 Polls every 5 minutes.
 
@@ -96,6 +93,18 @@ this integration uses) and do have working command buttons — but that doesn't
 carry over here, since the EV and PV (petrol/diesel) command endpoints are
 different systems with different auth requirements.
 
+Checked directly (2026-12-20) against
+[pranavjindal999/home-assistant-tata-ira-ev](https://github.com/pranavjindal999/home-assistant-tata-ira-ev)'s
+actual `api.py`: its command flow is structurally the same as this integration's
+`send_command()` (log the command, wake the car if the link's down, send it, poll
+for completion), and its working auth header for the command call is just
+`Authorization: Bearer <access_token>` plus `client_id`/`vehicleId`/`x-api-key`/
+`App-Version` — no PIN, no extra signature. This integration's PV command call
+already uses that same simple header shape and still gets rejected. So the EV
+project isn't doing anything extra that PV is missing; `pvcx.api.tatamotors` is
+just a stricter gateway than `evcx.api.tatamotors`, confirming this is a genuine
+dead end rather than something this integration overlooked.
+
 If you get command execution working, a PR is very welcome.
 
 ## Custom Lovelace card
@@ -105,8 +114,9 @@ a dashboard as a Manual card with `type: custom:tata-ira-card`. It shows the mod
 name, Home/Away + odometer, an Online/Offline dot, a car image, fuel/range and
 service-due progress bars, and the Refresh button.
 
-The card editor supports all Tata iRA model variants (incl. Kaziranga, Camo, Dark
-editions) and lets you set custom image URLs per vehicle state.
+Vehicle images come from three fixed filenames you drop into `www/images/`
+yourself (see below) — the card editor doesn't have per-model presets or a custom
+image URL field.
 
 <img src="custom_components/tata_ira/docs/dashboard-card.jpg" width="280" alt="Dashboard card screenshot">
 
@@ -152,10 +162,10 @@ the account getting rate-limited.
   the guided script that automates the one-time `x-api-key`/`client_secret`
   extraction in [METHODOLOGY.md](METHODOLOGY.md).
 - [Ranveer Kumar's `tata-ev-home-assistant`](https://github.com/ranveerkumar/tata-ev-home-assistant)
-  — `get_tata_token.py`'s phone/OTP login flow was inspired by this project's
-  approach to Tata's auth endpoints, and the emulator-based key-extraction method
-  in `key_extraction_wizard.py`/METHODOLOGY.md was likewise inspired by this
-  project's own manual extraction approach.
+  — the integration's phone/OTP login flow (`api.py`'s `request_otp`/`verify_otp`)
+  was inspired by this project's approach to Tata's auth endpoints, and the
+  emulator-based key-extraction method in `key_extraction_wizard.py`/METHODOLOGY.md
+  was likewise inspired by this project's own manual extraction approach.
 - Special thanks to [Pranav Jindal](https://github.com/pranavjindal999) — his
   [`home-assistant-tata-ira-ev`](https://github.com/pranavjindal999/home-assistant-tata-ira-ev)
   was a valuable reference for understanding Tata's wider iRA API shape (even

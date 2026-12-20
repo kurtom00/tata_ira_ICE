@@ -38,3 +38,4 @@ CMD_ENGINE_STOP = "RemoteEngineStopCommand"
 
 CONF_API_KEY = "api_key"
 CONF_CLIENT_SECRET = "client_secret"
+CONF_OTP = "otp"

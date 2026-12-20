@@ -3,36 +3,44 @@
     "step": {
       "user": {
         "title": "Tata iRA Setup",
-        "description": "Paste the 4 values from get_tata_token.py. After setup, place parked, lights_on, and driving images (.gif/.jpg/.jpeg/.png) in www/images/.",
+        "description": "One-time setup: x-api-key and client_secret only need to be extracted once (see METHODOLOGY.md on GitHub) - they're the same for every login. Enter them here along with your iRA account's phone number (India only, without +91); you'll be sent an SMS OTP next. After setup, place parked, lights_on, and driving images (.gif/.jpg/.jpeg/.png) in www/images/.",
         "data": {
-          "refresh_token": "Refresh Token",
-          "virtual_id": "Chassis Number (VIN)",
           "api_key": "x-api-key",
-          "client_secret": "client_secret"
+          "client_secret": "client_secret",
+          "phone": "Phone number (without +91)"
         }
       },
-      "token": {
-        "title": "Tata iRA Setup",
-        "description": "Paste the 4 values from get_tata_token.py. After setup, place parked, lights_on, and driving images (.gif/.jpg/.jpeg/.png) in www/images/.",
+      "otp": {
+        "title": "Enter OTP",
+        "description": "Enter the SMS OTP sent to your phone.",
         "data": {
-          "refresh_token": "Refresh Token",
-          "virtual_id": "Chassis Number (VIN)",
-          "api_key": "x-api-key",
-          "client_secret": "client_secret"
+          "otp": "OTP"
+        }
+      },
+      "vehicle": {
+        "title": "Select vehicle",
+        "description": "Multiple vehicles were found on this account. Pick the one to set up.",
+        "data": {
+          "virtual_id": "Vehicle (Chassis Number / VIN)"
         }
       },
       "reauth_confirm": {
         "title": "Reauthenticate Tata iRA",
-        "description": "Your session expired or was invalidated (e.g. by logging into the app on another device). Re-run get_tata_token.py and paste the new refresh_token, x-api-key, and client_secret.",
+        "description": "Your session expired or was invalidated (e.g. by logging into the app on another device). Press Submit to receive a fresh SMS OTP on the phone number already on file - your x-api-key and client_secret don't need to be re-entered.",
+        "data": {}
+      },
+      "reauth_otp": {
+        "title": "Enter OTP",
+        "description": "Enter the SMS OTP sent to your phone.",
         "data": {
-          "refresh_token": "Refresh Token",
-          "api_key": "x-api-key",
-          "client_secret": "client_secret"
+          "otp": "OTP"
         }
       }
     },
     "error": {
-      "invalid_auth": "Authentication failed. Check your refresh token, x-api-key and client_secret."
+      "otp_request_failed": "Could not request an OTP. Check your x-api-key, client_secret and phone number.",
+      "invalid_otp": "Incorrect or expired OTP. Please try again.",
+      "no_vehicles": "No vehicles are associated with this account."
     },
     "abort": {
       "already_configured": "This vehicle is already set up."

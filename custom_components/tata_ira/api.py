@@ -63,6 +63,26 @@ def _find(obj: Any, *names: str) -> Any:
     return None
 
 
+def _find_vins(obj: Any) -> list[str]:
+    """Depth-first search for every 17-character VIN/chassis-number string.
+
+    Ported from get_tata_token.py's find_vins() — same key names, same 17-char
+    VIN-length check (chassis numbers are always 17 characters).
+    """
+    vins: list[str] = []
+    if isinstance(obj, dict):
+        for key, val in obj.items():
+            if key in ("vehicleId", "vin", "chassisNumber") and isinstance(val, str) and len(val) == 17:
+                if val not in vins:
+                    vins.append(val)
+            else:
+                vins.extend(v for v in _find_vins(val) if v not in vins)
+    elif isinstance(obj, list):
+        for item in obj:
+            vins.extend(v for v in _find_vins(item) if v not in vins)
+    return vins
+
+
 class TataIraClient:
     """Thin async wrapper over the three iRA hosts."""
 
@@ -111,10 +131,84 @@ class TataIraClient:
     # ------------------------------------------------------------------ #
     # auth
     # ------------------------------------------------------------------ #
-    # The phone/OTP login flow (check-phonenumber -> verify-phone-otp ->
-    # access-token) happens entirely outside Home Assistant, in the standalone
-    # get_tata_token.py script. This integration itself only ever consumes the
-    # refresh_token/VIN/x-api-key/client_secret it prints - see config_flow.py.
+    # The phone/OTP login flow below (check-phonenumber -> verify-phone-otp ->
+    # access-token) is ported directly from the standalone get_tata_token.py script
+    # (removed 2026-12-20 now that config_flow.py drives this itself) - same three
+    # calls, same body/header shapes, confirmed working against the live backend.
+
+    async def request_otp(self, country_code: str, phone: str) -> tuple[str, str]:
+        """Start phone login: triggers an SMS OTP, returns (ref_id, user_type)."""
+        body = {"countryCode": country_code, "phone": phone, "sendOtp": True}
+        headers = {
+            **self._headers(),
+            "x-api-key": self.api_key,
+            "client_secret": self.client_secret,
+            "App-Version": APP_VERSION,
+        }
+        async with self._session.post(
+            f"{PVCX_HOST}/mobile/customer/api/v1/check-phonenumber", json=body, headers=headers
+        ) as resp:
+            data = await self._json(resp, "check-phonenumber")
+        res = data.get("results") or {} if isinstance(data, dict) else {}
+        ref_id = res.get("refId") or res.get("referenceId")
+        if not ref_id:
+            raise TataIraError(f"check-phonenumber did not return a reference id: {data}")
+        return ref_id, (res.get("userType") or "B2C")
+
+    async def verify_otp(
+        self, country_code: str, phone: str, otp: str, ref_id: str, user_type: str
+    ) -> None:
+        """Verify the OTP and exchange it for an access + refresh token.
+
+        On success, sets self.access_token/self.refresh_token directly, the same
+        way refresh() does.
+        """
+        headers = {
+            **self._headers(),
+            "x-api-key": self.api_key,
+            "client_secret": self.client_secret,
+            "App-Version": APP_VERSION,
+        }
+        body = {"countryCode": country_code, "phone": phone, "otp": otp, "refId": ref_id}
+        async with self._session.post(
+            f"{PVCX_HOST}/mobile/customer/api/v1/verify-phone-otp", json=body, headers=headers
+        ) as resp:
+            data = await self._json(resp, "verify-phone-otp")
+        res = data.get("results") or {} if isinstance(data, dict) else {}
+        verifier = res.get("codeVerifier")
+        auth_code = res.get("authCode")
+        if not verifier or not auth_code:
+            raise TataIraAuthError(f"OTP verify failed: {data}")
+
+        token_headers = {
+            **headers,
+            "authCode": auth_code,
+            "userType": user_type,
+            "convertToLoyal": "false",
+            "X-Request-ID": str(uuid.uuid4()),
+        }
+        async with self._session.post(
+            f"{PVCX_HOST}/mobile/customer/api/v1/access-token",
+            json={"codeVerifier": verifier},
+            headers=token_headers,
+        ) as resp:
+            data = await self._json(resp, "access-token")
+        res = data.get("results") or {} if isinstance(data, dict) else {}
+        tok = res.get("accessTokenDetails") or res
+        at = tok.get("accessToken") or tok.get("access_token")
+        rt = tok.get("refreshToken") or tok.get("refresh_token")
+        if not rt:
+            raise TataIraAuthError(f"access-token did not return a refresh token: {data}")
+        self.access_token = at
+        self.refresh_token = rt
+
+    async def discover_vins(self) -> list[str]:
+        """Return every VIN/chassis number on the logged-in account.
+
+        Requires self.access_token to already be set (e.g. by verify_otp()).
+        """
+        profile = await self.get_vehicles()
+        return _find_vins(profile)
 
     async def refresh(self) -> str:
         """Exchange the refresh token for a fresh access token."""
